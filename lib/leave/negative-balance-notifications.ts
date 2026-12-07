@@ -10,12 +10,12 @@ export async function getNegativeBalanceNotifications(employee: CurrentEmployee)
   }
   const db = createAdminClient();
   const items: NegativeBalanceNotification[] = [];
-  // Persisted application snapshots and per-representative read receipts survive logout.
+  // Persisted application snapshots and per-administrator read receipts survive logout.
   // Page past acknowledged rows so old alerts cannot hide newer unread alerts.
   for (let offset = 0; ; offset += 100) {
     const { data: applications, error } = await db.from("activity_logs")
       .select("id, changed_data, created_at")
-      .eq("action_type", "leave.create")
+      .in("action_type", ["leave.create", "leave.update", "leave.auto_register"])
       .eq("changed_data->>negative_balance", "true")
       .order("created_at", { ascending: false }).order("id", { ascending: false })
       .range(offset, offset + 99);

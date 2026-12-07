@@ -210,7 +210,7 @@ export function LeaveNotificationCenter({ user }: { user: WorkspaceUser }) {
                 <Button disabled={negativeBalanceBusy} onClick={() => void acknowledgeNegativeBalance(negativeBalancePopup)}>
                   {negativeBalanceBusy ? "확인 중…" : "확인"}
                 </Button>
-                <Link href={negativeBalancePopup.href} className="text-sm font-bold text-emerald-800 underline">휴가 승인 보기</Link>
+                <Link href={negativeBalancePopup.href} className="text-sm font-bold text-emerald-800 underline">휴가 관리 보기</Link>
               </div>
             </div>
             <button type="button" disabled={negativeBalanceBusy} onClick={() => void acknowledgeNegativeBalance(negativeBalancePopup)} aria-label="마이너스 연차 알림 확인하고 닫기" className="rounded-lg p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-50"><X className="size-5" /></button>
@@ -294,7 +294,7 @@ export function LeaveNotificationCenter({ user }: { user: WorkspaceUser }) {
                 onClick={() => setOpen(false)}
                 className="rounded-[8px] bg-[#edf7f0] px-2.5 py-1.5 text-[11px] font-extrabold text-[#397050] hover:bg-[#e2f1e7]"
               >
-                휴가 승인
+                휴가 관리
               </Link>
             )}
           </div>

@@ -12,7 +12,7 @@ import {
 import { createProfileImageSignedUrlMap } from "@/lib/storage/profile-image";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export const metadata: Metadata = { title: "휴가 승인" };
+export const metadata: Metadata = { title: "휴가 관리" };
 export default async function AdminLeavePage() {
   const currentEmployee = await requireCurrentEmployee();
   const isTeamLead = currentEmployee.positionCode === "team_lead";
@@ -25,7 +25,7 @@ export default async function AdminLeavePage() {
       "*",
     )
     .order("created_at", { ascending: false });
-  if (error) throw new Error("휴가 승인 목록을 불러오지 못했습니다.");
+  if (error) throw new Error("휴가 관리 목록을 불러오지 못했습니다.");
 
   const employeeIds = [
     ...new Set(

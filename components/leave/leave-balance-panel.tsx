@@ -137,7 +137,7 @@ export function LeaveBalancePanel({ admin = false, canManage = false, canManageR
                 </div>
               ))}
             </div>
-            {draft && requestedDays > 0 && <p className={`mt-4 rounded-xl border bg-white p-3 font-semibold ${row.result.available - requestedDays < 0 ? "text-red-600" : "text-emerald-900"}`}>현재 잔액 기준으로 이번 신청 {requestedDays}일이 승인되면 추가 사용 가능 연차는 {row.result.available - requestedDays}일입니다. 미래 발생 예정분은 포함하지 않습니다.</p>}
+            {draft && requestedDays > 0 && <p className={`mt-4 rounded-xl border bg-white p-3 font-semibold ${row.result.available - requestedDays < 0 ? "text-red-600" : "text-emerald-900"}`}>현재 잔액 기준으로 이번 신청 {requestedDays}일을 등록하면 추가 사용 가능 연차는 {row.result.available - requestedDays}일입니다. 미래 발생 예정분은 포함하지 않습니다.</p>}
             <p className="mt-3 text-sm text-slate-600">
               {data.today} 기준 ·{" "}
               {row.result.nextAccrual

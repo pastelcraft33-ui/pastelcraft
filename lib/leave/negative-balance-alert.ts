@@ -1,4 +1,3 @@
-import { isPastelcraftRepresentative } from "./permissions";
 import type { CurrentEmployee } from "@/lib/auth/session";
 
 export function negativeBalanceApplicationData(name: string, current: number | null) {
@@ -12,7 +11,7 @@ export function negativeBalanceAlertTitle(name: string) {
 }
 
 export function canReceiveNegativeBalanceAlerts(employee: CurrentEmployee) {
-  return isPastelcraftRepresentative(employee);
+  return employee.role === "admin";
 }
 
 export type NegativeBalanceNotification = {
@@ -36,7 +35,7 @@ export function unreadNegativeBalanceNotifications(
     return [{
       id: `negative-balance:${application.id}`, type: "negative_balance" as const,
       title: negativeBalanceAlertTitle(typeof value.employee_name === "string" ? value.employee_name : "직원"),
-      description: `신청 당시 잔여 ${value.balance_at_application}일 · ${String(value.start_date ?? "")} ~ ${String(value.end_date ?? "")}`,
+      description: `${value.automatic_registration ? "신청 반영 후 예상 잔여" : "신청 당시 잔여"} ${value.balance_at_application}일 · ${String(value.start_date ?? "")} ~ ${String(value.end_date ?? "")}`,
       createdAt: application.created_at, href: "/admin/leave",
     }];
   });

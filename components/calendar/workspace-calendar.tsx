@@ -661,8 +661,8 @@ function StatusLegend({ mode }: { mode: CalendarMode }) {
   const items = mode === "task"
     ? [["holiday", "공휴일 · 회사 휴무일"]]
     : [
-        ["pending", "승인 대기"],
-        ["approved", "승인"],
+        ["pending", "등록 대기"],
+        ["approved", "등록 완료"],
         ["rejected", "반려"],
         ["cancelled", "취소"],
         ["holiday", "공휴일 · 회사 휴무일"],
@@ -971,22 +971,9 @@ function LeaveDetailContent({
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-2">
-        <LeaveApprovalBox
-          label={detail.teamLeadApprovalSkipped ? "팀장 승인 생략" : "부서 팀장"}
-          status={detail.teamLeadStatus}
-          reviewer={detail.teamLeadApprovalSkipped ? "자동 처리" : detail.teamLeadReviewer}
-        />
-        <LeaveApprovalBox
-          label="대표자"
-          status={detail.representativeStatus}
-          reviewer={detail.representativeReviewer}
-        />
-      </div>
-
       {!detail.canViewDetail ? (
         <div className="rounded-[11px] border border-[#eadba9] bg-[#fff9e7] px-3.5 py-3 text-xs leading-5 text-[#796321]">
-          휴가 기간과 승인 상태만 확인할 수 있습니다. 휴가 사유와 인수인계는 신청자, 같은 부서 팀장, 관리자에게만 공개됩니다.
+          휴가 기간과 등록 상태만 확인할 수 있습니다. 휴가 사유와 인수인계는 신청자, 같은 부서 팀장, 관리자에게만 공개됩니다.
         </div>
       ) : (
         <>
@@ -1024,39 +1011,6 @@ function LeaveDetailContent({
         </>
       )}
     </>
-  );
-}
-
-function LeaveApprovalBox({
-  label,
-  status,
-  reviewer,
-}: {
-  label: string;
-  status: string;
-  reviewer: string | null;
-}) {
-  const statusText =
-    status === "approved" ? "승인" : status === "rejected" ? "반려" : "대기";
-  return (
-    <div className="rounded-[10px] border border-[#e2e7e3] bg-[#fafbfa] px-3 py-2.5">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-[10px] font-bold text-[#717c75]">{label}</span>
-        <span
-          className={cn(
-            "text-[10px] font-extrabold",
-            status === "approved"
-              ? "text-[#397451]"
-              : status === "rejected"
-                ? "text-[#a34e49]"
-                : "text-[#92741e]",
-          )}
-        >
-          {statusText}
-        </span>
-      </div>
-      {reviewer && <p className="mt-1 text-[9px] text-[#99a19c]">{reviewer} 처리</p>}
-    </div>
   );
 }
 

@@ -5,15 +5,12 @@ import {
   AlertCircle,
   ArrowLeft,
   CalendarDays,
-  Check,
   CheckCircle2,
   Clock3,
   Loader2,
   Pencil,
   Save,
-  ShieldCheck,
   Trash2,
-  UserCheck,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -164,7 +161,7 @@ export function LeaveRequestForm({
         {(saved || serverError) && (
           <div className={cn("mt-5 flex items-start gap-2.5 rounded-[12px] border px-4 py-3 text-[13px]", serverError ? "border-[#efc7c3] bg-[#fff3f2] text-[#984b46]" : "border-[#bfe1ca] bg-[#eff9f2] text-[#3d7552]")}>
             {serverError ? <AlertCircle className="mt-0.5 size-4 shrink-0" /> : <CheckCircle2 className="mt-0.5 size-4 shrink-0" />}
-            <span>{serverError ?? "휴가 신청을 저장했습니다. 부서 팀장 승인 후 대표자 승인으로 진행됩니다."}</span>
+            <span>{serverError ?? "휴가가 등록되었습니다. 별도 승인 없이 캘린더와 연차에 반영됩니다."}</span>
           </div>
         )}
 
@@ -175,7 +172,7 @@ export function LeaveRequestForm({
               {initialRequest ? "휴가 및 외출 신청 수정" : "휴가 및 외출 신청"}
             </h2>
             <p className="mt-2 text-[12px] text-[#808a84]">
-              승인 진행 중인 신청을 수정하면 팀장 승인부터 다시 시작합니다.
+              신청 즉시 등록됩니다. 연차가 마이너스가 되는 신청은 관리자에게 알림이 전달됩니다.
             </p>
           </div>
 
@@ -184,7 +181,7 @@ export function LeaveRequestForm({
               <select value={applicantId} onChange={e=>setApplicantId(e.target.value)} className={inputClass}>
                 <option value="">본인</option>{applicants.map(e=><option key={e.id} value={e.id}>{e.label}</option>)}
               </select>
-              <p className="mt-2 text-sm text-slate-600">대신 등록한 휴가도 기존 승인 절차를 거칩니다. 등록자와 신청 대상 직원이 기록됩니다.</p>
+              <p className="mt-2 text-sm text-slate-600">대신 신청한 휴가도 즉시 등록됩니다. 등록자와 신청 대상 직원이 기록됩니다.</p>
             </Field>}
             <input type="hidden" {...register("leaveType")} />
             <FormSection title="휴가 정보">
@@ -217,7 +214,7 @@ export function LeaveRequestForm({
               {initialRequest && <Button asChild type="button" variant="secondary"><Link href="/leave/new">수정 취소</Link></Button>}
               <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-                {initialRequest ? "수정 저장" : "승인 요청"}
+                {initialRequest ? "수정 저장" : "휴가 등록"}
               </Button>
             </div>
           </form>
@@ -237,22 +234,7 @@ export function LeaveRequestForm({
 }
 
 function ApprovalGuide() {
-  return (
-    <div className="mt-5 rounded-[18px] border border-[#dfe6e1] bg-white px-5 py-5 sm:px-7">
-      <p className="text-[13px] font-extrabold text-[#344039]">휴가 승인 절차</p>
-      <div className="mt-4 grid gap-2 sm:flex sm:items-center sm:gap-4">
-        <ApprovalStep icon={UserCheck} number="1" label="부서 팀장 승인" />
-        <span className="hidden h-px flex-1 bg-[#cfd9d2] sm:block" />
-        <ApprovalStep icon={ShieldCheck} number="2" label="대표자 승인" />
-        <span className="hidden h-px flex-1 bg-[#cfd9d2] sm:block" />
-        <ApprovalStep icon={Check} number="3" label="승인 완료" />
-      </div>
-    </div>
-  );
-}
-
-function ApprovalStep({ icon: Icon, number, label }: { icon: React.ComponentType<{ className?: string }>; number: string; label: string }) {
-  return <div className="flex min-h-12 w-full shrink-0 items-center gap-3 rounded-[11px] bg-[#f6f9f7] px-3 sm:min-h-0 sm:w-auto sm:gap-2 sm:bg-transparent sm:px-0"><span className="flex size-8 items-center justify-center rounded-full bg-[#e6f5eb] text-[#3b7453]"><Icon className="size-4" /></span><span><span className="block text-[9px] font-bold text-[#9aa29d]">{number}단계</span><span className="block text-[11px] font-extrabold text-[#556159] sm:text-[12px]">{label}</span></span></div>;
+  return <div className="mt-5 rounded-[18px] border border-[#dfe6e1] bg-white px-5 py-5 sm:px-7"><p className="text-[13px] font-extrabold text-[#344039]">휴가 및 외출 신청 안내</p><p className="mt-2 text-sm text-[#69746d]">신청하면 승인 절차 없이 바로 등록됩니다. 사용일 기준 예상 연차가 마이너스인 경우 관리자에게 팝업 알림이 전달됩니다.</p></div>;
 }
 
 function MyLeaveRequests({
@@ -278,7 +260,7 @@ function MyLeaveRequests({
       ) : (
         <div className="mt-3 space-y-3">
           {requests.map((request) => {
-            const canEdit = request.status === "pending" || (isAdmin && request.status !== "cancelled");
+            const canEdit = ["pending", "approved"].includes(request.status) || (isAdmin && request.status !== "cancelled");
             const canCancel = request.status !== "cancelled";
             const isBusy = cancellingId === request.id || deletingId === request.id;
             return (
@@ -308,7 +290,6 @@ function MyLeaveRequests({
                     </Button>
                   </div>
                 </div>
-                <ApprovalProgress teamLeadStatus={request.teamLeadStatus} teamLeadApprovalSkipped={request.teamLeadApprovalSkipped} representativeStatus={request.representativeStatus} status={request.status} />
                 {request.rejectionReason && <p className="mt-3 rounded-[10px] bg-[#fff1f0] px-3 py-2 text-[11px] text-[#984c47]">반려 사유: {request.rejectionReason}</p>}
               </article>
             );
@@ -317,16 +298,6 @@ function MyLeaveRequests({
       )}
     </div>
   );
-}
-
-function ApprovalProgress({ teamLeadStatus, teamLeadApprovalSkipped, representativeStatus, status }: { teamLeadStatus: string; teamLeadApprovalSkipped: boolean; representativeStatus: string; status: string }) {
-  const cancelled = status === "cancelled";
-  return <div className="mt-4 grid grid-cols-2 gap-2 border-t border-[#edf0ee] pt-3"><ProgressItem label={teamLeadApprovalSkipped ? "팀장 승인 생략" : "부서 팀장"} status={cancelled ? "cancelled" : teamLeadStatus} /><ProgressItem label="대표자" status={cancelled ? "cancelled" : representativeStatus} /></div>;
-}
-
-function ProgressItem({ label, status }: { label: string; status: string }) {
-  const text = status === "approved" ? "승인" : status === "rejected" ? "반려" : status === "cancelled" ? "취소" : "대기";
-  return <div className="flex items-center justify-between rounded-[9px] bg-[#f6f8f6] px-3 py-2 text-[11px]"><span className="font-bold text-[#69736d]">{label}</span><span className={cn("font-extrabold", status === "approved" ? "text-[#3c7754]" : status === "rejected" ? "text-[#a24e49]" : "text-[#947521]")}>{text}</span></div>;
 }
 
 function LeaveStatusBadge({ status, label }: { status: string; label: string }) {

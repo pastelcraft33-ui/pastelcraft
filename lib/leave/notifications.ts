@@ -1,9 +1,8 @@
 import "server-only";
 
 import type { CurrentEmployee } from "@/lib/auth/session";
-import { getWorkspaceEmployees } from "@/lib/employees/data";
 import { isSameDepartmentGroup } from "@/lib/employees/constants";
-import { leaveDayTypeLabel, leaveTypeLabel } from "@/lib/leave/constants";
+import { leaveTypeLabel } from "@/lib/leave/constants";
 import { canReceiveLeaveNotifications } from "@/lib/leave/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -40,57 +39,13 @@ export async function getLeaveNotifications(
   const isRepresentative =
     currentEmployee.role === "admin" &&
     currentEmployee.positionCode === "representative";
-  const employees = await getWorkspaceEmployees();
-  const employeeById = new Map(employees.map((employee) => [employee.id, employee]));
   const supabase = createAdminClient();
 
-  const [{ data: pendingRequests, error: pendingError }, { data: changeLogs, error: logError }] =
-    await Promise.all([
-      supabase
-        .from("leave_requests")
-        .select(
-          "id, employee_id, leave_type, start_date, end_date, day_type, status, team_lead_status, representative_status, created_at",
-        )
-        .eq("status", "pending")
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("activity_logs")
-        .select("id, action_type, target_id, changed_data, created_at")
-        .in("action_type", ["leave.cancel", "leave.delete"])
-        .gte("created_at", since)
-        .order("created_at", { ascending: false })
-        .limit(50),
-    ]);
-
-  if (pendingError || logError) {
-    throw new Error("휴가 알림을 불러오지 못했습니다.");
-  }
-
-  const approvalItems: LeaveNotificationItem[] = [];
-  for (const request of pendingRequests ?? []) {
-    const applicant = employeeById.get(request.employee_id);
-    if (!applicant || applicant.id === currentEmployee.id) continue;
-
-    const needsTeamLeadReview =
-      isTeamLead &&
-      isSameDepartmentGroup(applicant.department, currentEmployee.departmentCode) &&
-      applicant.position !== "team_lead" &&
-      request.team_lead_status === "pending";
-    const needsRepresentativeReview =
-      isRepresentative &&
-      request.representative_status === "pending" &&
-      (request.team_lead_status === "approved" || applicant.position === "team_lead");
-
-    if (!needsTeamLeadReview && !needsRepresentativeReview) continue;
-    approvalItems.push({
-      id: `approval:${request.id}`,
-      type: "approval",
-      title: `${applicant.name}님의 휴가 승인이 필요합니다`,
-      description: `${leaveTypeLabel(request.leave_type)} · ${formatDateRange(request.start_date, request.end_date)} · ${leaveDayTypeLabel(request.day_type)}`,
-      createdAt: request.created_at,
-      href: "/admin/leave",
-    });
-  }
+  const {data:changeLogs,error:logError}=await supabase.from("activity_logs")
+    .select("id, action_type, target_id, changed_data, created_at")
+    .in("action_type",["leave.cancel","leave.delete"]).gte("created_at",since)
+    .order("created_at",{ascending:false}).limit(50);
+  if(logError) throw new Error("휴가 알림을 불러오지 못했습니다.");
 
   const changeItems: LeaveNotificationItem[] = [];
   for (const log of changeLogs ?? []) {
@@ -118,10 +73,10 @@ export async function getLeaveNotifications(
   }
 
   return {
-    items: [...approvalItems, ...changeItems].sort(
+    items: changeItems.sort(
       (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
     ),
-    pendingCount: approvalItems.length,
+    pendingCount: 0,
     changeCount: changeItems.length,
   };
 }

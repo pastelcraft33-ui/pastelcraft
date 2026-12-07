@@ -64,18 +64,13 @@ export function leaveTypeForUnitForm(value: (typeof leaveTypeValues)[number]) {
 
 export function leaveProgressLabel({
   status,
-  teamLeadStatus,
-  representativeStatus,
 }: {
   status: string;
   teamLeadStatus: string;
   representativeStatus: string;
 }) {
-  if (status === "approved") return "승인 완료";
+  if (status === "approved") return "등록 완료";
   if (status === "rejected") return "반려";
   if (status === "cancelled") return "취소";
-  if (teamLeadStatus === "approved" && representativeStatus === "pending") {
-    return "대표자 승인 대기";
-  }
-  return "팀장 승인 대기";
+  return "등록 대기";
 }

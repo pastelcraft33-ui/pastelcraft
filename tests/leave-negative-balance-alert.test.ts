@@ -19,11 +19,11 @@ test("신청 당시 현재 잔여 연차가 음수일 때만 알림 스냅샷 �
   assert.equal(negativeBalanceAlertTitle("홍길동"), "잔여연차 마이너스 홍길동님이 휴가를 신청하였습니다.");
 });
 
-test("대표 직급이나 관리자 권한만으로는 부족하고 pastelcraft 대표 계정만 수신", () => {
+test("관리자 계정 전체 수신, 일반 직원과 관리자 아닌 팀장 제외", () => {
   const representative = { id: "rep", loginId: "pastelcraft", role: "admin", positionCode: "representative" } as CurrentEmployee;
   assert.equal(canReceiveNegativeBalanceAlerts(representative), true);
-  assert.equal(canReceiveNegativeBalanceAlerts({ ...representative, loginId: "other" }), false);
-  assert.equal(canReceiveNegativeBalanceAlerts({ ...representative, positionCode: "team_lead" }), false);
+  assert.equal(canReceiveNegativeBalanceAlerts({ ...representative, loginId: "other" }), true);
+  assert.equal(canReceiveNegativeBalanceAlerts({ ...representative, positionCode: "team_lead" }), true);
   assert.equal(canReceiveNegativeBalanceAlerts({ ...representative, role: "employee" }), false);
 });
 

@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getKoreanPublicHolidays } from "@/lib/holidays/korean-public-holidays";
 import { departmentLabel } from "@/lib/employees/constants";
+import { applicationBalance } from "./automatic-registration";
 import {
   calculateBalance,
   koreanToday,
@@ -10,7 +11,7 @@ import {
   type BalanceLeave,
 } from "./balance";
 
-export async function loadLeaveBalances(month: string, employeeId?: string) {
+export async function loadLeaveBalances(month: string, employeeId?: string, proposedLeave?: BalanceLeave) {
   const db = createAdminClient();
   const today = koreanToday();
   // Range paging prevents silently dropping leave records at Supabase's default 1,000-row limit.
@@ -114,6 +115,8 @@ export async function loadLeaveBalances(month: string, employeeId?: string) {
       departmentLabel: departmentLabel(employee.department),
       account,
       result,
+      ...(proposedLeave ? { applicationBalance: proposedLeave.employee_id === employee.id && result && account && employee.hire_date
+        ? applicationBalance(account, employee.hire_date, entries.rows, leaves.rows, holidays, proposedLeave) : null } : {}),
       leaveDetails: leaves.rows.filter(l => l.employee_id === employee.id && ["approved", "pending"].includes(l.status) && l.start_date <= `${today.slice(0, 4)}-12-31` && l.end_date >= `${today.slice(0, 4)}-01-01`),
       issue: invalidLeaveRange ? "휴가 기간 확인 필요 (1년 초과 또는 먼 미래 일정)" : !employee.hire_date
         ? "입사일 등록 필요"

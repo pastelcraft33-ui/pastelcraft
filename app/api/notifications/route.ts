@@ -64,13 +64,13 @@ export async function PATCH(request: Request) {
 
   if (new URL(request.url).searchParams.get("type") === "negative_balance") {
     if (!canReceiveNegativeBalanceAlerts(auth.employee)) {
-      return NextResponse.json({ message: "대표 계정만 확인할 수 있습니다." }, { status: 403 });
+      return NextResponse.json({ message: "관리자만 확인할 수 있습니다." }, { status: 403 });
     }
     const parsed = z.object({ id: z.string().uuid() }).safeParse(await request.json().catch(() => null));
     if (!parsed.success) return NextResponse.json({ message: "올바른 알림을 선택해 주세요." }, { status: 400 });
     const db = createAdminClient();
     const { data: application, error: lookupError } = await db.from("activity_logs")
-      .select("id").eq("id", parsed.data.id).eq("action_type", "leave.create")
+      .select("id").eq("id", parsed.data.id).in("action_type", ["leave.create", "leave.update", "leave.auto_register"])
       .eq("changed_data->>negative_balance", "true").maybeSingle();
     if (lookupError) return NextResponse.json({ message: "알림 조회에 실패했습니다." }, { status: 500 });
     if (!application) return NextResponse.json({ message: "알림을 찾을 수 없습니다." }, { status: 404 });

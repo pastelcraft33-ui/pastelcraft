@@ -82,5 +82,5 @@ export const employeeManagementNavigation = [
 ] as const;
 
 export const leaveApprovalNavigation = [
-  { href: "/admin/leave", label: "휴가 승인", icon: ShieldCheck },
+  { href: "/admin/leave", label: "휴가 관리", icon: ShieldCheck },
 ] as const;

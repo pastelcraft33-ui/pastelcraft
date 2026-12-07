@@ -48,7 +48,7 @@ export default async function LeaveNewPage({
   if (editRequest) {
     const ownerCanEdit =
       editRequest.employee_id === currentEmployee.id &&
-      editRequest.status === "pending";
+      ["pending", "approved"].includes(editRequest.status);
     const adminCanEdit =
       currentEmployee.role === "admin" && editRequest.status !== "cancelled";
     if (!ownerCanEdit && !adminCanEdit) notFound();

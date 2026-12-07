@@ -13,7 +13,7 @@ export async function reportCalendar(rows:ReportRow[], month:string, asOf:string
   if(snapshot){
     for(const row of rows) for(const l of row.leaveDetails??[]){
       if(l.status!=="pending" && l.status!=="approved")continue;
-      events.set(l.id,{id:l.id,employeeId:row.id,unit:l.day_type,statusLabel:l.status==="approved"?"승인 완료":"승인 대기",start:l.start_date,end:addDays(l.end_date,1),allDay:true});
+      events.set(l.id,{id:l.id,employeeId:row.id,unit:l.day_type,statusLabel:l.status==="approved"?"등록 완료":"등록 대기",start:l.start_date,end:addDays(l.end_date,1),allDay:true});
     }
   }else{
     for(let from=start;from<=end;){

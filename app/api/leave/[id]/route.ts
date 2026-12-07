@@ -26,6 +26,9 @@ import { createProfileImageSignedUrl } from "@/lib/storage/profile-image";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { leaveFormSchema, leaveInputFromFormData } from "@/schemas/leave";
 
+import { automaticLeaveRegistration } from "@/lib/leave/automatic-registration";
+import { registrationAlert } from "@/lib/leave/registration-alert";
+
 export const dynamic = "force-dynamic";
 
 export async function GET(
@@ -85,7 +88,7 @@ export async function GET(
     departmentCode: applicant.department,
   });
   const canEdit =
-    (auth.employee.id === applicant.id && leave.status === "pending") ||
+    (auth.employee.id === applicant.id && ["pending", "approved"].includes(leave.status)) ||
     (auth.employee.role === "admin" && leave.status !== "cancelled");
 
   return NextResponse.json({
@@ -182,7 +185,7 @@ export async function PATCH(
   const { data: before } = await supabase
     .from("leave_requests")
     .select(
-      "id, employee_id, day_type, status, team_lead_status, representative_status, attachment_url",
+      "*",
     )
     .eq("id", id)
     .maybeSingle();
@@ -193,11 +196,11 @@ export async function PATCH(
     );
   }
 
-  const isOwnerPending =
-    before.employee_id === auth.employee.id && before.status === "pending";
+  const isOwnerEditable =
+    before.employee_id === auth.employee.id && ["pending", "approved"].includes(before.status);
   const isAdminEditable =
     auth.employee.role === "admin" && before.status !== "cancelled";
-  if (!isOwnerPending && !isAdminEditable) {
+  if (!isOwnerEditable && !isAdminEditable) {
     return NextResponse.json(
       { message: "이 휴가 신청을 수정할 권한이 없습니다." },
       { status: 403 },
@@ -210,6 +213,9 @@ export async function PATCH(
   const removeAttachment = formData.get("removeAttachment") === "true";
   let newPath: string | null = null;
 
+  const {data: applicant, error: applicantError} = await supabase.from("employees").select("id,name,department").eq("id",before.employee_id).single();
+  if (applicantError || !applicant) return NextResponse.json({message:"직원 정보를 확인할 수 없습니다."},{status:503});
+
   if (attachment) {
     const upload = await uploadLeaveAttachment(supabase, id, attachment);
     if (upload.error) {
@@ -221,17 +227,6 @@ export async function PATCH(
     newPath = upload.path;
   }
 
-  const shouldResetApproval = before.status === "pending";
-  const { data: applicantForApproval } = shouldResetApproval
-    ? await supabase
-        .from("employees")
-        .select("id, position")
-        .eq("id", before.employee_id)
-        .maybeSingle()
-    : { data: null };
-  const skipsTeamLeadApproval =
-    applicantForApproval?.position === "team_lead";
-  const approvalResetAt = new Date().toISOString();
   const updates: Record<string, unknown> = {
     leave_type: parsed.data.leaveType,
     start_date: parsed.data.startDate,
@@ -242,23 +237,7 @@ export async function PATCH(
     handover_note: parsed.data.handoverNote || null,
   };
 
-  if (shouldResetApproval) {
-    Object.assign(updates, {
-      team_lead_status: skipsTeamLeadApproval ? "approved" : "pending",
-      team_lead_reviewed_by: skipsTeamLeadApproval
-        ? before.employee_id
-        : null,
-      team_lead_reviewed_at: skipsTeamLeadApproval ? approvalResetAt : null,
-      team_lead_rejection_reason: null,
-      representative_status: "pending",
-      representative_reviewed_by: null,
-      representative_reviewed_at: null,
-      representative_rejection_reason: null,
-      rejection_reason: null,
-      approved_by: null,
-      approved_at: null,
-    });
-  }
+  Object.assign(updates, automaticLeaveRegistration(auth.employee.id, new Date().toISOString()));
 
   if (attachment) {
     Object.assign(updates, {
@@ -290,25 +269,31 @@ export async function PATCH(
     );
   }
 
-  if (before.attachment_url && (attachment || removeAttachment)) {
-    await supabase.storage
-      .from(LEAVE_ATTACHMENT_BUCKET)
-      .remove([before.attachment_url]);
+  try {
+    const balanceAlert = await registrationAlert(applicant.name, applicant.department, {
+      id, employee_id:before.employee_id, status:"approved",
+      start_date:parsed.data.startDate, end_date:parsed.data.endDate,
+      leave_type:parsed.data.leaveType, day_type:parsed.data.dayType,
+    });
+    const {error:logError} = await supabase.from("activity_logs").insert({
+      employee_id:auth.employee.id, action_type:"leave.update",target_type:"leave_request",target_id:id,
+      changed_data:{...balanceAlert, automatic_registration:true,
+        employee_id:applicant.id,employee_name:applicant.name,
+        start_date:parsed.data.startDate,end_date:parsed.data.endDate,
+        edited_by_admin:auth.employee.role==="admin",
+        attachment_replaced:Boolean(attachment),attachment_removed:removeAttachment&&!attachment},
+    });
+    if(logError) throw new Error("알림 기록 실패");
+  } catch {
+    const rollback = Object.fromEntries(Object.keys(updates).map(key=>[key,before[key]??null]));
+    const {error:rollbackError}=await supabase.from("leave_requests").update(rollback).eq("id",id);
+    if(rollbackError) return NextResponse.json({ok:true,warning:"휴가는 수정됐으나 알림 처리에 실패했습니다. 관리자에게 문의해 주세요."});
+    if(newPath) await supabase.storage.from(LEAVE_ATTACHMENT_BUCKET).remove([newPath]);
+    return NextResponse.json({message:"연차 잔액 또는 알림을 확인하지 못해 수정을 취소했습니다."},{status:503});
   }
-
-  await supabase.from("activity_logs").insert({
-    employee_id: auth.employee.id,
-    action_type: "leave.update",
-    target_type: "leave_request",
-    target_id: id,
-    changed_data: {
-      approval_reset: shouldResetApproval,
-      team_lead_approval_skipped: skipsTeamLeadApproval,
-      edited_by_admin: auth.employee.role === "admin",
-      attachment_replaced: Boolean(attachment),
-      attachment_removed: removeAttachment && !attachment,
-    },
-  });
+  if (before.attachment_url && (attachment || removeAttachment)) {
+    await supabase.storage.from(LEAVE_ATTACHMENT_BUCKET).remove([before.attachment_url]);
+  }
 
   return NextResponse.json({ ok: true });
 }
