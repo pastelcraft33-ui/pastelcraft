@@ -86,7 +86,8 @@ test("이관 이전 사용분 제외, 첫해 월 부여 최대11회", () => {
     "2027-09",
   );
   assert.equal(result.current, 11);
-  assert.equal(result.nextAccrual, null);
+  assert.equal(result.nextAccrual, "2028-01-01");
+  assert.equal(result.nextAccrualDays, 15);
 });
 test("승인 예정과 대기 분리, 반려/취소/삭제 자동 복구", () => {
   const a = { ...account, opening_days: 3, monthly_enabled: false };

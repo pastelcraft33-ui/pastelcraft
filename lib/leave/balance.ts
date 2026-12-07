@@ -174,6 +174,12 @@ export function balanceMovements(
   asOf = koreanToday(),
 ) {
   const movements: BalanceMovement[] = [];
+  // Company calendar-year policy starts prospectively; historical ledgers stay intact.
+  const resets: string[] = [];
+  if(hireDate) for(let year=2027;year<=Number(asOf.slice(0,4))+2;year++){
+    const date=year+"-01-01";
+    if(date>account.opening_date && addMonths(hireDate,12)<=date)resets.push(date);
+  }
   if (hireDate && account.monthly_enabled) {
     for (let n = 1; n <= 11; n++) {
       const date = addMonths(hireDate, n);
@@ -191,7 +197,7 @@ export function balanceMovements(
     const maxYears = Math.max(1, Number(asOf.slice(0, 4)) - Number(hireDate.slice(0, 4)) + 1);
     for (let years = 1; years <= maxYears; years++) {
       const date = addMonths(hireDate, years * 12);
-      if (date > account.opening_date) movements.push({ date, days: Math.min(25, 15 + Math.floor((years - 1) / 2)), label: "입사일 기준 연간 자동 부여", source: `annual:${years}`, kind: "grant" });
+      if (date > account.opening_date && (!resets[0] || date<resets[0])) movements.push({ date, days: Math.min(25, 15 + Math.floor((years - 1) / 2)), label: "입사일 기준 연간 자동 부여", source: `annual:${years}`, kind: "grant" });
     }
   }
   for (const entry of entries.filter(
@@ -209,6 +215,11 @@ export function balanceMovements(
     (l) => l.employee_id === account.employee_id && l.status === "approved",
   )) {
     movements.push(...leaveDays(leave, account, holidays));
+  }
+  for(const date of resets){
+    const previous=Number(account.opening_days)+movements.filter(m=>m.date<date).reduce((sum,m)=>sum+m.days,0);
+    movements.push({date,days:-previous,label:"전년도 잔여·선사용 이월 없음",source:"year-reset:"+date,kind:"adjustment"});
+    movements.push({date,days:15,label:"1월 1일 연차 15일 부여",source:"annual-reset:"+date,kind:"grant"});
   }
   return movements.sort(
     (a, b) => a.date.localeCompare(b.date) || a.source.localeCompare(b.source),
@@ -236,14 +247,16 @@ export function calculateBalance(
     items.reduce((total, m) => total + m.days, 0);
   const at = (date: string) =>
     Number(account.opening_days) + sum(movements.filter((m) => m.date <= date));
+  const nextReset=movements.find(m=>m.source.startsWith("annual-reset:") && m.date>today)?.date;
   const reserved = Math.abs(
-    sum(movements.filter((m) => m.kind === "use" && m.date > today)),
+    sum(movements.filter((m) => m.kind === "use" && m.date > today && (!nextReset || m.date<nextReset))),
   );
   const pending = leaves
     .filter(
       (l) => l.employee_id === account.employee_id && l.status === "pending",
     )
     .flatMap((l) => leaveDays(l, account, holidays))
+    .filter(m=>!nextReset || m.date<nextReset)
     .reduce((total, m) => total - m.days, 0);
   const period = reportingPeriod(month, department);
   const periodMovements = movements.filter(
@@ -251,7 +264,7 @@ export function calculateBalance(
   );
   const covered = account.opening_date < period.start;
   const next = movements.find(
-    (m) => (m.source.startsWith("monthly:") || m.source.startsWith("annual:")) && m.date > today,
+    (m) => (m.source.startsWith("monthly:") || m.source.startsWith("annual:") || m.source.startsWith("annual-reset:")) && m.date > today,
   );
   const monthlyUsage = monthlyLeaveUsage(account, movements, today, department);
   // Annual actual usage remains Jan 1–Dec 31, regardless of ledger cutoff.
