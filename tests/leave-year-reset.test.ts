@@ -9,8 +9,18 @@ test("1년 이상만 2027년부터 15일 재설정하며 기존 잔액과 무관
     const calc=(date:string)=>calculateBalance(a,"2025-01-01",[],[],new Set(),date,date.slice(0,7));
     assert.equal(calc("2026-12-31").current,opening_days);
     assert.equal(calc("2027-01-01").current,15);
-    assert.equal(calc("2028-01-01").current,15);
+    assert.equal(calc("2028-01-01").current,16);
   }
+});
+test("1월 1일 만 근속 기준 가산, 최대 25일, 1년 경계 확인",()=>{
+  for(const [hire,days] of [["2026-01-01",15],["2025-01-01",15],["2024-01-01",16],["2024-01-02",15],["2022-01-01",17],["2006-01-01",25],["1990-01-01",25]] as const){
+    const r=calculateBalance(base,hire,[],[],new Set(),"2027-01-01","2027-01");
+    assert.equal(r.current,days,hire);
+    assert.equal(r.movements.find(m=>m.source==="annual-reset:2027-01-01")?.days,days);
+  }
+  const r=calculateBalance(base,"2026-01-02",[],[],new Set(),"2027-01-01","2027-01");
+  assert.equal(r.current,9);
+  assert.ok(!r.movements.some(m=>m.source==="annual-reset:2027-01-01"));
 });
 test("미리 신청한 다음해 휴가는 새해에서만 차감, 연말 연속휴가 날짜별 분리",()=>{
   const calc=(date:string)=>calculateBalance(base,"2025-01-01",[],[leave],new Set(),date,date.slice(0,7));

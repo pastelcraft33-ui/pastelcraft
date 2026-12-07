@@ -219,7 +219,8 @@ export function balanceMovements(
   for(const date of resets){
     const previous=Number(account.opening_days)+movements.filter(m=>m.date<date).reduce((sum,m)=>sum+m.days,0);
     movements.push({date,days:-previous,label:"전년도 잔여·선사용 이월 없음",source:"year-reset:"+date,kind:"adjustment"});
-    movements.push({date,days:15,label:"1월 1일 연차 15일 부여",source:"annual-reset:"+date,kind:"grant"});
+    const days = hireDateOpeningDays(hireDate!, date);
+    movements.push({date,days,label:`1월 1일 근속 기준 연차 ${days}일 부여`,source:"annual-reset:"+date,kind:"grant"});
   }
   return movements.sort(
     (a, b) => a.date.localeCompare(b.date) || a.source.localeCompare(b.source),
