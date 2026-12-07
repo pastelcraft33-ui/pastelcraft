@@ -85,7 +85,8 @@ test("이관 이전 사용분 제외, 첫해 월 부여 최대11회", () => {
     "2027-09-20",
     "2027-09",
   );
-  assert.equal(result.current, 11);
+  assert.equal(result.movements.filter(m => m.source.startsWith("monthly:")).length, 11);
+  assert.equal(result.current, 26); // First-year monthly grants plus the first anniversary's 15 days.
   assert.equal(result.nextAccrual, "2028-01-01");
   assert.equal(result.nextAccrualDays, 15);
 });

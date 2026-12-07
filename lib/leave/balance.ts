@@ -193,10 +193,14 @@ export function balanceMovements(
         });
     }
   }
-  if (hireDate && hasAutomaticAnnualGrant(account)) {
+  if (hireDate) {
     const maxYears = Math.max(1, Number(asOf.slice(0, 4)) - Number(hireDate.slice(0, 4)) + 1);
     for (let years = 1; years <= maxYears; years++) {
       const date = addMonths(hireDate, years * 12);
+      // Imported opening balances retain their history. From 2027, every account
+      // receives its first anniversary grant, including Excel-imported accounts.
+      // Keep one annual:1 movement; a January reset on the same day takes precedence.
+      if (!hasAutomaticAnnualGrant(account) && !(years === 1 && date >= "2027-01-01")) continue;
       if (date > account.opening_date && (!resets[0] || date<resets[0])) movements.push({ date, days: Math.min(25, 15 + Math.floor((years - 1) / 2)), label: "입사일 기준 연간 자동 부여", source: `annual:${years}`, kind: "grant" });
     }
   }
