@@ -18,6 +18,7 @@ export type LeaveCalendarItem = {
   status: string;
   statusLabel: string;
   canEdit: boolean;
+  createdAt?: string;
 };
 
 export type CompanyHolidayCalendarItem = {

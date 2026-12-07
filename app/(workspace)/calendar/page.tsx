@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { AnnouncementBoard } from "@/components/announcements/announcement-board";
 import { WorkspaceCalendar } from "@/components/calendar/workspace-calendar";
+import { koreanToday } from "@/lib/leave/balance";
 import {
   canDeleteAnnouncement,
   canPublishAnnouncement,
@@ -87,14 +88,21 @@ export default async function CalendarPage({
       }
       return query.order("start_date", { ascending: true });
     })(),
-    supabase
-      .from("leave_requests")
-      .select(
-        "*",
-      )
-      .neq("status", "cancelled")
-      .in("employee_id", visibleEmployeeIds)
-      .order("start_date", { ascending: true }),
+    (async () => {
+      const page = (offset: number) => supabase.from("leave_requests").select("*")
+        .neq("status", "cancelled").in("employee_id", visibleEmployeeIds)
+        .order("start_date", { ascending: true }).order("id", { ascending: true }).range(offset, offset + 499);
+      const first = await page(0);
+      if (first.error || !first.data) return first;
+      let size = first.data.length;
+      for (let offset = 500; size === 500; offset += 500) {
+        const next = await page(offset);
+        if (next.error) return next;
+        size = next.data?.length ?? 0;
+        first.data.push(...(next.data ?? []));
+      }
+      return first;
+    })(),
     holidayPromise,
     publicHolidayPromise,
     announcementPromise,
@@ -230,6 +238,7 @@ export default async function CalendarPage({
       startDate: leave.start_date,
       endDate: leave.end_date,
       status: leave.status,
+      createdAt: leave.created_at,
       statusLabel: leaveProgressLabel({
         status: leave.status,
         teamLeadStatus: leave.team_lead_status,
@@ -262,6 +271,7 @@ export default async function CalendarPage({
         schemaAvailable={!announcementResult.error}
       />
       <WorkspaceCalendar
+        today={koreanToday()}
         tasks={calendarTasks}
         leaves={calendarLeaves}
         holidays={[

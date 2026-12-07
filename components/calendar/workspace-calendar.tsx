@@ -27,6 +27,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Avatar } from "@/components/ui/avatar";
+import { TodayLeaveLists } from "./today-leave-lists";
 import { Button } from "@/components/ui/button";
 import {
   calendarMonthLabel,
@@ -159,6 +160,7 @@ export function WorkspaceCalendar({
   weekStartsOn,
   companyName,
   canViewAdminOverview,
+  today,
 }: {
   tasks: TaskCalendarItem[];
   leaves: LeaveCalendarItem[];
@@ -167,6 +169,7 @@ export function WorkspaceCalendar({
   weekStartsOn: 0 | 1;
   companyName: string;
   canViewAdminOverview: boolean;
+  today: string;
 }) {
   const router = useRouter();
   const calendarRef = useRef<FullCalendar | null>(null);
@@ -377,7 +380,8 @@ export function WorkspaceCalendar({
             </div>
           </div>
 
-          {canViewAdminOverview && (
+          <TodayLeaveLists leaves={leaves} today={today} />
+          {canViewAdminOverview && mode === "task" && (
             <ScheduleOverview
               mode={mode}
               tasks={tasks}
