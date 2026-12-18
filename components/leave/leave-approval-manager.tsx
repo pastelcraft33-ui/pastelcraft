@@ -126,7 +126,7 @@ export function LeaveApprovalManager({
         <div>
           <p className="text-[13px] font-bold text-[#3c7453]">자동 등록</p>
           <h2 className="mt-1 text-[24px] font-extrabold tracking-[-0.04em] text-[#29352e]">휴가 관리</h2>
-          <p className="mt-2 text-[13px] text-[#7d8781]">신청 즉시 등록됩니다. 연차가 마이너스가 되는 신청만 관리자에게 팝업으로 알립니다.</p>
+          <p className="mt-2 text-[13px] text-[#7d8781]">신청 즉시 등록됩니다.</p>
         </div>
 
         {notice && <div className={cn("mt-5 flex items-center justify-between rounded-[12px] border px-4 py-3 text-[13px]", notice.kind === "success" ? "border-[#bfe0ca] bg-[#eff9f2] text-[#3c7452]" : "border-[#efc5c1] bg-[#fff2f1] text-[#9a4d47]")}><span className="flex items-center gap-2">{notice.kind === "success" ? <CheckCircle2 className="size-4" /> : <AlertCircle className="size-4" />}{notice.text}</span><button onClick={() => setNotice(null)} aria-label="알림 닫기"><X className="size-4" /></button></div>}

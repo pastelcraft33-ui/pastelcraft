@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { automaticLeaveRegistration, applicationBalance } from "../lib/leave/automatic-registration";
 import { calculateBalance, type BalanceAccount, type BalanceLeave } from "../lib/leave/balance";
-import { negativeBalanceApplicationData } from "../lib/leave/negative-balance-alert";
 
 const account:BalanceAccount={employee_id:"a",opening_date:"2026-10-15",opening_days:0,monthly_enabled:false,work_days:[1,2,3,4,5],exclude_holidays:true};
 const leave:BalanceLeave={id:"new",employee_id:"a",start_date:"2026-12-08",end_date:"2026-12-08",leave_type:"annual",day_type:"full_day",status:"approved"};
@@ -12,10 +11,10 @@ test("자동 등록은 DB 호환 필드와 최종 상태를 함께 확정하며 
   assert.equal(state.team_lead_status,"approved");assert.equal(state.representative_status,"approved");
   assert.equal(state.approved_by,"actor");assert.equal(state.rejection_reason,null);
 });
-test("신청 반영 후 음수 경고: 0→-1, 잔액 0은 제외, 이미 저장된 신청 중복 차감 없음",()=>{
+test("신청 반영 후 잔액 계산과 중복 차감 방지",()=>{
   assert.equal(applicationBalance(account,"2025-01-01",[],[],new Set(),leave),-1);
   assert.equal(applicationBalance(account,"2025-01-01",[],[leave],new Set(),leave),-1);
-  assert.deepEqual(negativeBalanceApplicationData("직원",applicationBalance({...account,opening_days:1},"2025-01-01",[],[],new Set(),leave)),{});
+  assert.equal(applicationBalance({...account,opening_days:1},"2025-01-01",[],[],new Set(),leave),0);
   assert.equal(applicationBalance({...account,opening_days:-2},"2025-01-01",[],[],new Set(),leave),-3);
 });
 test("기등록 미래 일정·반차·수정 대체 반영, 취소 건 차감 제외",()=>{

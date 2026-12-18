@@ -27,7 +27,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { leaveFormSchema, leaveInputFromFormData } from "@/schemas/leave";
 
 import { automaticLeaveRegistration } from "@/lib/leave/automatic-registration";
-import { registrationAlert } from "@/lib/leave/registration-alert";
 
 export const dynamic = "force-dynamic";
 
@@ -270,26 +269,21 @@ export async function PATCH(
   }
 
   try {
-    const balanceAlert = await registrationAlert(applicant.name, applicant.department, {
-      id, employee_id:before.employee_id, status:"approved",
-      start_date:parsed.data.startDate, end_date:parsed.data.endDate,
-      leave_type:parsed.data.leaveType, day_type:parsed.data.dayType,
-    });
     const {error:logError} = await supabase.from("activity_logs").insert({
       employee_id:auth.employee.id, action_type:"leave.update",target_type:"leave_request",target_id:id,
-      changed_data:{...balanceAlert, automatic_registration:true,
+      changed_data:{automatic_registration:true,
         employee_id:applicant.id,employee_name:applicant.name,
         start_date:parsed.data.startDate,end_date:parsed.data.endDate,
         edited_by_admin:auth.employee.role==="admin",
         attachment_replaced:Boolean(attachment),attachment_removed:removeAttachment&&!attachment},
     });
-    if(logError) throw new Error("알림 기록 실패");
+    if(logError) throw new Error("활동 기록 실패");
   } catch {
     const rollback = Object.fromEntries(Object.keys(updates).map(key=>[key,before[key]??null]));
     const {error:rollbackError}=await supabase.from("leave_requests").update(rollback).eq("id",id);
-    if(rollbackError) return NextResponse.json({ok:true,warning:"휴가는 수정됐으나 알림 처리에 실패했습니다. 관리자에게 문의해 주세요."});
+    if(rollbackError) return NextResponse.json({ok:true,warning:"휴가는 수정됐으나 활동 기록 저장에 실패했습니다. 관리자에게 문의해 주세요."});
     if(newPath) await supabase.storage.from(LEAVE_ATTACHMENT_BUCKET).remove([newPath]);
-    return NextResponse.json({message:"연차 잔액 또는 알림을 확인하지 못해 수정을 취소했습니다."},{status:503});
+    return NextResponse.json({message:"활동 기록을 저장하지 못해 수정을 취소했습니다."},{status:503});
   }
   if (before.attachment_url && (attachment || removeAttachment)) {
     await supabase.storage.from(LEAVE_ATTACHMENT_BUCKET).remove([before.attachment_url]);

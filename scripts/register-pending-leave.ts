@@ -2,7 +2,6 @@
 // node --env-file=.env.local --import tsx scripts/register-pending-leave.ts [--apply]
 import { createClient } from "@supabase/supabase-js";
 import { automaticLeaveRegistration, applicationBalance } from "../lib/leave/automatic-registration";
-import { negativeBalanceApplicationData } from "../lib/leave/negative-balance-alert";
 import { parseKoreanPublicHolidayXml } from "../lib/holidays/parse-korean-public-holidays";
 import { koreanToday, type BalanceAccount, type BalanceEntry, type BalanceLeave } from "../lib/leave/balance";
 
@@ -57,7 +56,7 @@ async function main() {
       const {error:logError}=await db.from("activity_logs").insert({
         employee_id:employee.id,action_type:"leave.auto_register",target_type:"leave_request",target_id:leave.id,
         changed_data:{automatic_registration:true,source:"company_policy_pending_conversion",previous,
-          ...negativeBalanceApplicationData(employee.name,balance),employee_id:employee.id,employee_name:employee.name,
+          employee_id:employee.id,employee_name:employee.name,
           start_date:leave.start_date,end_date:leave.end_date,day_type:leave.day_type},
       });
       if(logError){

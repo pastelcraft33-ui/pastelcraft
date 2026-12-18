@@ -7,7 +7,6 @@ import {
 } from "@/lib/auth/api";
 import { validateLeaveAttachment } from "@/lib/leave/files";
 import { automaticLeaveRegistration } from "@/lib/leave/automatic-registration";
-import { registrationAlert } from "@/lib/leave/registration-alert";
 import {
   leaveAttachmentFromFormData,
   LEAVE_ATTACHMENT_BUCKET,
@@ -110,20 +109,6 @@ export async function POST(request: Request) {
     }
   }
 
-  let balanceAlert;
-  try {
-    balanceAlert = await registrationAlert(applicant.name, applicant.department, {
-      id: leave.id, employee_id: applicant.id, status: "approved",
-      start_date: parsed.data.startDate, end_date: parsed.data.endDate,
-      day_type: parsed.data.dayType, leave_type: parsed.data.leaveType,
-    });
-  } catch {
-    const {error: rollbackError} = await supabase.from("leave_requests").delete().eq("id", leave.id);
-    if (rollbackError) return NextResponse.json({ok:true,id:leave.id,warning:"휴가는 등록됐으나 연차 알림 확인에 실패했습니다. 관리자에게 문의해 주세요."},{status:201});
-    if(uploadedPath) await supabase.storage.from(LEAVE_ATTACHMENT_BUCKET).remove([uploadedPath]);
-    return NextResponse.json({message:"연차 잔액을 확인하지 못해 등록을 취소했습니다. 다시 신청해 주세요."},{status:503});
-  }
-
   const { error: logError } = await supabase.from("activity_logs").insert({
     employee_id: auth.employee.id,
     action_type: "leave.create",
@@ -134,7 +119,6 @@ export async function POST(request: Request) {
       employee_name: applicant.name,
       created_by: auth.employee.id,
       delegated: applicant.id !== auth.employee.id,
-      ...balanceAlert,
       leave_type: parsed.data.leaveType,
       start_date: parsed.data.startDate,
       end_date: parsed.data.endDate,
@@ -149,10 +133,10 @@ export async function POST(request: Request) {
     // Do not report success if the administrators' required alert was not persisted.
     const { error: rollbackError } = await supabase.from("leave_requests").delete().eq("id", leave.id);
     if (rollbackError) {
-      return NextResponse.json({ ok: true, id: leave.id, warning: "휴가는 저장됐으나 관리자 알림 저장에 실패했습니다. 관리자에게 문의해 주세요." }, { status: 201 });
+      return NextResponse.json({ ok: true, id: leave.id, warning: "휴가는 저장됐으나 활동 기록 저장에 실패했습니다. 관리자에게 문의해 주세요." }, { status: 201 });
     }
     if (uploadedPath) await supabase.storage.from(LEAVE_ATTACHMENT_BUCKET).remove([uploadedPath]);
-    return NextResponse.json({ message: "관리자 알림을 저장하지 못해 신청을 취소했습니다. 잠시 후 다시 신청해 주세요." }, { status: 503 });
+    return NextResponse.json({ message: "활동 기록을 저장하지 못해 신청을 취소했습니다. 잠시 후 다시 신청해 주세요." }, { status: 503 });
   }
 
   return NextResponse.json({ ok: true, id: leave.id }, { status: 201 });

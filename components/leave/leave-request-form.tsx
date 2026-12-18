@@ -172,7 +172,7 @@ export function LeaveRequestForm({
               {initialRequest ? "휴가 및 외출 신청 수정" : "휴가 및 외출 신청"}
             </h2>
             <p className="mt-2 text-[12px] text-[#808a84]">
-              신청 즉시 등록됩니다. 연차가 마이너스가 되는 신청은 관리자에게 알림이 전달됩니다.
+              신청 즉시 등록됩니다.
             </p>
           </div>
 
@@ -234,7 +234,7 @@ export function LeaveRequestForm({
 }
 
 function ApprovalGuide() {
-  return <div className="mt-5 rounded-[18px] border border-[#dfe6e1] bg-white px-5 py-5 sm:px-7"><p className="text-[13px] font-extrabold text-[#344039]">휴가 및 외출 신청 안내</p><p className="mt-2 text-sm text-[#69746d]">신청하면 승인 절차 없이 바로 등록됩니다. 사용일 기준 예상 연차가 마이너스인 경우 관리자에게 팝업 알림이 전달됩니다.</p></div>;
+  return <div className="mt-5 rounded-[18px] border border-[#dfe6e1] bg-white px-5 py-5 sm:px-7"><p className="text-[13px] font-extrabold text-[#344039]">휴가 및 외출 신청 안내</p><p className="mt-2 text-sm text-[#69746d]">신청하면 승인 절차 없이 바로 등록됩니다.</p></div>;
 }
 
 function MyLeaveRequests({
