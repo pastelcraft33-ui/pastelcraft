@@ -37,6 +37,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { canDeleteProductDesignTask } from "@/lib/product-design/permissions";
 import { mdCompletedDailyCounts, mdCompletionDate } from "@/lib/product-design/md-calendar";
+import { recentDesignerHistory } from "@/lib/product-design/designer-history";
 import { groupMdTasks } from "@/lib/product-design/md-groups";
 import { cn } from "@/lib/utils";
 import {
@@ -1281,20 +1282,39 @@ function ProductDesignDashboard({
 
       <section className="product-design-designer-section">
         <DashboardSectionTitle>{workspaceType === "web_md" ? "담당자별 진행 현황" : "디자이너별 진행 현황"}</DashboardSectionTitle>
+        {workspaceType === "product_design" && <p className="mt-2 text-[11px] text-[#7c8880]">오늘 포함 최근 3일 · 한국 시간 기준 · 작업 기록일별 표시</p>}
         {tasksByDesigner.size === 0 ? (
           <div className="mt-3 rounded-[15px] border border-[#dce7df] bg-white px-5 py-10 text-center text-[12px] text-[#929c96]">진행 중이거나 최근 완료된 작업이 없습니다.</div>
         ) : (
           <div className="product-design-designer-grid mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {[...tasksByDesigner.entries()].map(([employeeId, { name: designer, tasks: designerTasks }]) => (
+            {[...tasksByDesigner.entries()].map(([employeeId, { name: designer, tasks: designerTasks }]) => {
+              const history = workspaceType === "product_design" ? recentDesignerHistory(designerTasks) : [];
+              const taskCount = workspaceType === "product_design" ? new Set(history.flatMap((day) => day.items.map(({ task }) => task.id))).size : designerTasks.length;
+              return (
               <article key={employeeId} className="rounded-[15px] border border-[#cfe1d4] bg-[#f7fbf8] p-4">
                 <div className="product-design-designer-heading flex items-center gap-3">
                   <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#43825e] text-xl font-black text-white">{designer.slice(0, 1)}</span>
-                  <h4 className="min-w-0 flex-1 break-words text-[20px] font-black tracking-[-0.03em] text-[#2f4136]">{designer} · {designerTasks.length}건</h4>
+                  <h4 className="min-w-0 flex-1 break-words text-[20px] font-black tracking-[-0.03em] text-[#2f4136]">{designer} · {taskCount}건</h4>
                   <Link href={`${basePath}?view=ongoing&assignee=${encodeURIComponent(employeeId)}`} prefetch={false} className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#bdd7c6] bg-white px-2.5 py-1.5 text-[11px] font-extrabold text-[#397253] hover:bg-[#eaf5ee] print:hidden">더보기 <ArrowRight className="size-3" /></Link>
                 </div>
-                <div className="mt-4 space-y-2.5">{workspaceType === "web_md" ? <MdGroupedTasks tasks={designerTasks} basePath={basePath} /> : designerTasks.map((task) => <Link key={task.id} href={`${basePath}?view=ongoing&assignee=${encodeURIComponent(employeeId)}&task=${encodeURIComponent(task.id)}`} prefetch={false} className="product-design-designer-task flex min-h-14 items-start justify-between gap-4 rounded-[11px] border border-[#e0e9e3] bg-white px-4 py-3 hover:bg-[#edf6f0]"><strong className={cn("product-design-designer-product-name line-clamp-2 min-w-0 flex-1 self-start break-words font-extrabold text-[#34463b]", workspaceType === "product_design" ? "text-[11px] leading-4" : "text-[17px] leading-6")}>{task.productName}</strong><WorkflowStatusBadge status={task.workflowStatus} workspaceType={workspaceType} /></Link>)}</div>
+                <div className="mt-4 space-y-2.5">{workspaceType === "product_design" ? (
+                  history.length === 0 ? <p className="py-3 text-[11px] text-[#929c96]">최근 3일간 작업 기록이 없습니다.</p> : history.map(({ date, items }) => (
+                    <section key={date} className="space-y-2">
+                      <h5 className="border-b border-[#dce7df] pb-1.5 text-[12px] font-extrabold text-[#52645a]">{date.replaceAll("-", ".")} · {items.length}건</h5>
+                      {items.map(({ task, logs }) => (
+                        <Link key={task.id} href={`${basePath}?view=ongoing&assignee=${encodeURIComponent(employeeId)}&task=${encodeURIComponent(task.id)}`} prefetch={false} className="product-design-designer-task block rounded-[11px] border border-[#e0e9e3] bg-white px-4 py-3 hover:bg-[#edf6f0]">
+                          <div className="flex items-start justify-between gap-3"><strong className="product-design-designer-product-name line-clamp-2 min-w-0 flex-1 break-words text-[11px] font-extrabold leading-4 text-[#34463b]">{task.productName}</strong><span className="shrink-0 text-[10px] text-[#7c8880]">현재 <WorkflowStatusBadge status={task.workflowStatus} workspaceType={workspaceType} /></span></div>
+                          {logs.length === 0 ? <p className="mt-1 text-[11px] text-[#7c8880]">프로젝트 등록</p> : <ul className="mt-2 space-y-1.5 text-[11px] leading-4 text-[#65736a]">{logs.map((log) => (
+                            <li key={log.id} className="whitespace-pre-wrap break-words"><time dateTime={log.createdAt} className="mr-2 font-bold">{new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(log.createdAt))}</time>{log.workContent || log.changeSummary}</li>
+                          ))}</ul>}
+                        </Link>
+                      ))}
+                    </section>
+                  ))
+                ) : workspaceType === "web_md" ? <MdGroupedTasks tasks={designerTasks} basePath={basePath} /> : designerTasks.map((task) => <Link key={task.id} href={`${basePath}?view=ongoing&assignee=${encodeURIComponent(employeeId)}&task=${encodeURIComponent(task.id)}`} prefetch={false} className="product-design-designer-task flex min-h-14 items-start justify-between gap-4 rounded-[11px] border border-[#e0e9e3] bg-white px-4 py-3 hover:bg-[#edf6f0]"><strong className="product-design-designer-product-name line-clamp-2 min-w-0 flex-1 self-start break-words font-extrabold text-[#34463b] text-[17px] leading-6">{task.productName}</strong><WorkflowStatusBadge status={task.workflowStatus} workspaceType={workspaceType} /></Link>)}</div>
               </article>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>
