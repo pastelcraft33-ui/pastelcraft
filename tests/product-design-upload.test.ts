@@ -49,6 +49,11 @@ test("이미지와 엑셀 합산 용량을 줄이고 엑셀 원본은 유지한�
   assert.ok((await new Response(form).blob()).size < DESIGN_REQUEST_MAX_BYTES);
   assert.equal((form.get("representativeImage") as File).type, "image/webp");
   assert.equal(closed, true);
+
+  const imageOnly = new FormData();
+  imageOnly.set("representativeImage", new File([new Uint8Array(4 * 1024 * 1024)], "four-mb.png", { type: "image/png" }));
+  await prepareDesignUpload(imageOnly);
+  assert.ok((imageOnly.get("representativeImage") as File).size <= 2 * 1024 * 1024);
 });
 
 test("파일 없이 지나치게 큰 입력도 전송 전에 차단한다", async () => {

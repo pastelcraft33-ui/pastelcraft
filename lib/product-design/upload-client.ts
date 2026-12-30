@@ -3,6 +3,7 @@ import { validateProductDesignImage, validateProductDesignSpreadsheet } from "@/
 // Leave room below the hosting provider's default 4.5 MB request limit.
 export const DESIGN_REQUEST_MAX_BYTES = 4_400_000;
 const MULTIPART_RESERVE_BYTES = 16_384;
+const IMAGE_UPLOAD_TARGET_BYTES = 2 * 1024 * 1024;
 
 export async function readDesignResponse(response: Response): Promise<{ message?: string }> {
   if (response.status === 413) {
@@ -61,9 +62,9 @@ export async function prepareDesignUpload(formData: FormData): Promise<void> {
   if (spreadsheetError) throw new Error(spreadsheetError);
 
   const totalBytes = (await new Response(formData).blob()).size;
-  if (totalBytes <= DESIGN_REQUEST_MAX_BYTES) return;
+  if (totalBytes <= DESIGN_REQUEST_MAX_BYTES && (!(image instanceof File) || image.size <= IMAGE_UPLOAD_TARGET_BYTES)) return;
   if (image instanceof File) {
-    const imageBudget = DESIGN_REQUEST_MAX_BYTES - (totalBytes - image.size) - MULTIPART_RESERVE_BYTES;
+    const imageBudget = Math.min(IMAGE_UPLOAD_TARGET_BYTES, DESIGN_REQUEST_MAX_BYTES - (totalBytes - image.size) - MULTIPART_RESERVE_BYTES);
     if (imageBudget > 0) {
       formData.set("representativeImage", await shrinkImage(image, imageBudget));
       if ((await new Response(formData).blob()).size <= DESIGN_REQUEST_MAX_BYTES) return;
