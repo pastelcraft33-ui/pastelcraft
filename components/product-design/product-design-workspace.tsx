@@ -37,6 +37,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { canDeleteProductDesignTask } from "@/lib/product-design/permissions";
 import { mdCompletedDailyCounts, mdCompletionDate } from "@/lib/product-design/md-calendar";
+import { prepareDesignUpload, readDesignResponse } from "@/lib/product-design/upload-client";
 import { recentDesignerHistory } from "@/lib/product-design/designer-history";
 import { groupMdTasks } from "@/lib/product-design/md-groups";
 import { cn } from "@/lib/utils";
@@ -483,11 +484,12 @@ function ProductDesignRegistrationForm({
     }
 
     try {
+      await prepareDesignUpload(formData);
       const response = await fetch("/api/web/product-design/tasks", {
         method: "POST",
         body: formData,
       });
-      const result = (await response.json()) as { message?: string };
+      const result = await readDesignResponse(response);
       if (!response.ok) throw new Error(result.message ?? "작업을 등록하지 못했습니다.");
       reset();
       chooseImage(null);
@@ -609,7 +611,7 @@ function ProductDesignRegistrationForm({
                     <ImagePlus className="size-4" /> 이미지 선택
                     <input type="file" accept={PRODUCT_DESIGN_IMAGE_ACCEPT} className="sr-only" onChange={(event) => chooseImage(event.target.files?.[0] ?? null)} />
                   </label>
-                  <p className="mt-2 text-[11px] leading-5 text-[#87928b]">선택 사항 · JPG, PNG, WEBP · 최대 5MB</p>
+                  <p className="mt-2 text-[11px] leading-5 text-[#87928b]">선택 사항 · JPG, PNG, WEBP · 최대 5MB · 큰 이미지는 자동 압축</p>
                   {image && <p className="mt-1 max-w-xs truncate text-[11px] font-semibold text-[#526159]">{image.name}</p>}
                 </div>
               </div>
@@ -715,7 +717,7 @@ function OngoingProductDesignTasks({
       const response = await fetch(`/api/web/product-design/tasks/${task.id}`, {
         method: "DELETE",
       });
-      const result = (await response.json()) as { message?: string };
+      const result = await readDesignResponse(response);
       if (!response.ok) throw new Error(result.message ?? "작업을 삭제하지 못했습니다.");
       if (selectedId === task.id) setSelectedId(null);
       router.refresh();
@@ -882,11 +884,12 @@ function ProductDesignTaskDetail({
     try {
       const formData = new FormData();
       formData.set("representativeImage", replacementImage);
+      await prepareDesignUpload(formData);
       const response = await fetch(`/api/web/product-design/tasks/${task.id}`, {
         method: "PUT",
         body: formData,
       });
-      const result = (await response.json()) as { message?: string };
+      const result = await readDesignResponse(response);
       if (!response.ok) throw new Error(result.message ?? "대표 이미지를 저장하지 못했습니다.");
       setReplacementImage(null);
       setReplacementImageUrl(null);
@@ -913,7 +916,7 @@ function ProductDesignTaskDetail({
         headers: { "content-type": "application/json" },
         body: JSON.stringify(values),
       });
-      const result = (await response.json()) as { message?: string };
+      const result = await readDesignResponse(response);
       if (!response.ok) throw new Error(result.message ?? "작업 기록을 저장하지 못했습니다.");
       resetField("workContent", { defaultValue: "" });
       setNotice(workspaceType === "web_md" ? "작업을 종료하고 종료 시각을 저장했습니다." : "작업 기록을 저장했습니다.");
@@ -939,7 +942,7 @@ function ProductDesignTaskDetail({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ assigneeId: nextAssigneeId }),
       });
-      const result = (await response.json()) as { message?: string };
+      const result = await readDesignResponse(response);
       if (!response.ok) throw new Error(result.message ?? "담당자를 이관하지 못했습니다.");
       setShowTransfer(false);
       setNextAssigneeId("");
@@ -959,7 +962,7 @@ function ProductDesignTaskDetail({
     setManagementError(null);
     try {
       const response = await fetch(`/api/web/product-design/tasks/${task.id}`, { method: "DELETE" });
-      const result = (await response.json()) as { message?: string };
+      const result = await readDesignResponse(response);
       if (!response.ok) throw new Error(result.message ?? "작업을 삭제하지 못했습니다.");
       router.refresh();
     } catch (error) {
@@ -1061,7 +1064,7 @@ function ProductDesignTaskDetail({
                 </>}
               </div>
               {imageMessage && <p role="status" className={cn("mt-2 text-[11px] font-semibold", imageMessage.includes("저장했습니다") ? "text-[#397253]" : "text-[#a44742]")}>{imageMessage}</p>}
-              <p className="mt-2 text-[10px] text-[#87928b]">JPG, PNG, WEBP · 최대 5MB</p>
+              <p className="mt-2 text-[10px] text-[#87928b]">JPG, PNG, WEBP · 최대 5MB · 큰 이미지는 자동 압축</p>
             </div>
           )}
         </div>}
