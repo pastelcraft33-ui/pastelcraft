@@ -1304,12 +1304,9 @@ function ProductDesignDashboard({
                   history.length === 0 ? <p className="py-3 text-[11px] text-[#929c96]">최근 3일간 작업 기록이 없습니다.</p> : history.map(({ date, items }) => (
                     <section key={date} className="space-y-2">
                       <h5 className="border-b border-[#dce7df] pb-1.5 text-[12px] font-extrabold text-[#52645a]">{date.replaceAll("-", ".")} · {items.length}건</h5>
-                      {items.map(({ task, logs }) => (
+                      {items.map(({ task }) => (
                         <Link key={task.id} href={`${basePath}?view=ongoing&assignee=${encodeURIComponent(employeeId)}&task=${encodeURIComponent(task.id)}`} prefetch={false} className="product-design-designer-task block rounded-[11px] border border-[#e0e9e3] bg-white px-4 py-3 hover:bg-[#edf6f0]">
-                          <div className="flex items-start justify-between gap-3"><strong className="product-design-designer-product-name line-clamp-2 min-w-0 flex-1 break-words text-[11px] font-extrabold leading-4 text-[#34463b]">{task.productName}</strong><span className="shrink-0 text-[10px] text-[#7c8880]">현재 <WorkflowStatusBadge status={task.workflowStatus} workspaceType={workspaceType} /></span></div>
-                          {logs.length === 0 ? <p className="mt-1 text-[11px] text-[#7c8880]">프로젝트 등록</p> : <ul className="mt-2 space-y-1.5 text-[11px] leading-4 text-[#65736a]">{logs.map((log) => (
-                            <li key={log.id} className="whitespace-pre-wrap break-words"><time dateTime={log.createdAt} className="mr-2 font-bold">{new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(log.createdAt))}</time>{log.workContent || log.changeSummary}</li>
-                          ))}</ul>}
+                          <strong className="product-design-designer-product-name line-clamp-2 break-words text-[11px] font-extrabold leading-4 text-[#34463b]">{task.productName}</strong>
                         </Link>
                       ))}
                     </section>
